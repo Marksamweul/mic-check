@@ -4,485 +4,179 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>فحص مايك السماعة</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap">
 <style>
-/* Layout: one narrow column, a bench of audio tests read top to bottom, meters as the visual core */
+/* Layout: one column, one big button per step, one plain verdict */
 :root{
   --bg:#f3f5f4; --panel:#ffffff; --fg:#17201d; --muted:#5d6b66; --line:#d9e0dd;
-  --accent:#0f6b5c; --accent-soft:#e1efeb;
-  --good:#1f7a3a; --warn:#a86a00; --bad:#b3261e;
+  --accent:#0f6b5c; --rec:#c62828;
+  --good:#1f7a3a; --warn:#9a6200; --bad:#b3261e;
   --good-bg:#e5f3e8; --warn-bg:#fbf0d9; --bad-bg:#fbe6e4;
-  --wave:#0f6b5c; --wave-dim:#b9c9c4;
-  --f-text:"IBM Plex Sans Arabic",Tahoma,"Segoe UI",sans-serif;
-  --f-num:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  --f:"IBM Plex Sans Arabic",Tahoma,"Segoe UI",sans-serif;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+@media (prefers-color-scheme: dark){:root{
   --bg:#111715; --panel:#19211e; --fg:#e7eeeb; --muted:#9aaba5; --line:#2c3833;
-  --accent:#4fc2ab; --accent-soft:#1d3530;
+  --accent:#4fc2ab; --rec:#ef5350;
   --good:#6fd48a; --warn:#f0b34a; --bad:#ff8a80;
-  --good-bg:#183324; --warn-bg:#3a2c12; --bad-bg:#3d1d1b;
-  --wave:#4fc2ab; --wave-dim:#34443f; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#111715; --panel:#19211e; --fg:#e7eeeb; --muted:#9aaba5; --line:#2c3833;
-  --accent:#4fc2ab; --accent-soft:#1d3530;
-  --good:#6fd48a; --warn:#f0b34a; --bad:#ff8a80;
-  --good-bg:#183324; --warn-bg:#3a2c12; --bad-bg:#3d1d1b;
-  --wave:#4fc2ab; --wave-dim:#34443f; color-scheme:dark}
-body{background:var(--bg);color:var(--fg);font-family:var(--f-text);font-size:16px;line-height:1.7}
-.wrap{max-width:640px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px;display:flex;flex-direction:column;gap:22px}
-h1{font-size:1.55rem;margin:0;line-height:1.35;text-wrap:balance}
-h2{font-size:1.15rem;margin:0;line-height:1.4}
-p{margin:0}
-.lead{color:var(--muted)}
-section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 16px;display:flex;flex-direction:column;gap:14px}
-.steps{margin:0;padding-inline-start:1.3em;display:flex;flex-direction:column;gap:6px}
-.say{background:var(--accent-soft);border-radius:6px;padding:8px 12px;font-weight:600}
-.slots{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-@media (max-width:460px){.slots{grid-template-columns:1fr}}
-.slot{border:1.5px dashed var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
-.slot b{font-size:.95rem}
-.slot small{color:var(--muted);line-height:1.5}
-.pick{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--accent);color:var(--bg);border:0;border-radius:6px;padding:10px 12px;font:600 .95rem var(--f-text);cursor:pointer;text-align:center}
-.pick:focus-within{outline:3px solid var(--fg);outline-offset:2px}
-.pick input{position:absolute;width:1px;height:1px;opacity:0}
-.fname{font-size:.8rem;color:var(--muted);overflow-wrap:anywhere}
-.res{display:flex;flex-direction:column;gap:10px}
-.card{border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
-.card.example{opacity:.75}
-.tag{align-self:flex-start;font-size:.75rem;padding:1px 8px;border-radius:99px;background:var(--line);color:var(--muted)}
-canvas{width:100%;height:64px;display:block}
-.meters{display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;align-items:center;font-size:.9rem}
-.bar{height:10px;background:var(--line);border-radius:99px;overflow:hidden;direction:ltr}
-.bar i{display:block;height:100%;border-radius:99px}
-.num{font-family:var(--f-num);font-variant-numeric:tabular-nums;font-size:.85rem;direction:ltr;text-align:left}
-.verdict{border-radius:6px;padding:8px 12px;font-weight:600;line-height:1.55}
-.v-good{background:var(--good-bg);color:var(--good)}
-.v-warn{background:var(--warn-bg);color:var(--warn)}
-.v-bad{background:var(--bad-bg);color:var(--bad)}
-.big{font-size:1.05rem}
-.note{font-size:.85rem;color:var(--muted)}
-.err{color:var(--bad);font-weight:600}
-table{width:100%;border-collapse:collapse;font-size:.92rem}
-td{border-top:1px solid var(--line);padding:9px 4px;vertical-align:middle}
-.tog{display:flex;gap:6px;justify-content:flex-end}
-.tog button{border:1px solid var(--line);background:transparent;color:var(--fg);border-radius:6px;padding:5px 10px;font:600 .85rem var(--f-text);cursor:pointer}
-.tog button[aria-pressed="true"].ok{background:var(--good-bg);color:var(--good);border-color:var(--good)}
-.tog button[aria-pressed="true"].no{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
-.tog button:focus-visible{outline:3px solid var(--accent)}
-details summary{cursor:pointer;font-weight:600;color:var(--accent)}
-details[open] summary{margin-bottom:6px}
+  --good-bg:#183324; --warn-bg:#3a2c12; --bad-bg:#3d1d1b; color-scheme:dark}}
 *{box-sizing:border-box}
-body{margin:0}
 [hidden]{display:none!important}
-:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-.rec-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.rec-row label{font-weight:600;font-size:.9rem}
-select{font:500 .95rem var(--f-text);padding:8px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--fg);max-width:100%;min-width:0;flex:1 1 200px}
-.seg{display:flex;flex-wrap:wrap;gap:6px}
-.seg button{border:1px solid var(--line);background:transparent;color:var(--fg);border-radius:6px;padding:7px 12px;font:600 .9rem var(--f-text);cursor:pointer}
-.seg button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
-.recbtn{background:var(--bad);color:#fff;border:0;border-radius:999px;padding:14px 22px;font:700 1.05rem var(--f-text);cursor:pointer;align-self:flex-start}
-.recbtn[disabled]{opacity:.5;cursor:default}
-.recbtn:focus-visible,.seg button:focus-visible,.pick:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
-.live{height:14px;background:var(--line);border-radius:99px;overflow:hidden;direction:ltr}
-.live i{display:block;height:100%;width:0;background:var(--accent);transition:width .08s linear}
-.count{font-family:var(--f-num);font-size:1.6rem;font-variant-numeric:tabular-nums}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f);font-size:18px;line-height:1.7}
+.wrap{max-width:520px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 48px;display:flex;flex-direction:column;gap:20px}
+h1{font-size:1.5rem;margin:0;line-height:1.35}
+p{margin:0}
+.muted{color:var(--muted);font-size:1rem}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px 16px;display:flex;flex-direction:column;gap:14px;align-items:stretch}
+.step h2{font-size:1.2rem;margin:0}
+.say{font-weight:700;border-inline-start:4px solid var(--accent);padding-inline-start:10px}
+.big{border:0;border-radius:14px;padding:22px;font:700 1.35rem var(--f);color:#fff;background:var(--rec);cursor:pointer;width:100%}
+.big[disabled]{opacity:.55;cursor:default}
+.big:focus-visible{outline:4px solid var(--fg);outline-offset:3px}
+.count{font-size:3rem;font-weight:700;text-align:center;line-height:1;font-variant-numeric:tabular-nums}
+.live{height:16px;background:var(--line);border-radius:99px;overflow:hidden;direction:ltr}
+.live i{display:block;height:100%;width:0;background:var(--accent)}
 audio{width:100%}
-@media (prefers-reduced-motion:reduce){.live i{transition:none}}
+.verdict{border-radius:12px;padding:16px;font-size:1.15rem;font-weight:700;line-height:1.6}
+.verdict small{display:block;font-weight:400;font-size:.95rem;margin-top:6px}
+.good{background:var(--good-bg);color:var(--good)}
+.warn{background:var(--warn-bg);color:var(--warn)}
+.bad{background:var(--bad-bg);color:var(--bad)}
+.err{color:var(--bad);font-weight:700}
+.num{font-size:.85rem;color:var(--muted);direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
-
-<div class="wrap" dir="rtl" lang="ar">
+<div class="wrap">
   <header style="display:flex;flex-direction:column;gap:6px">
     <h1>فحص مايك السماعة</h1>
-    <p class="lead">بتسجل صوتك مرتين، وترفع التسجيلين هنا. الصفحة بتقيس صوتك والدوشة، وبتقولك واتساب بيسجل من مايك السماعة ولا من مايك الموبايل.</p>
+    <p class="muted">البس السماعتين، واتبع الخطوات.</p>
   </header>
 
-  <section aria-labelledby="t0">
-    <h2 id="t0">سجّل من هنا على طول</h2>
-    <p>البس السماعة، ودوس «سجّل». بعد التسجيل اسمع نفسك: اللي هتسمعه هو تقريباً اللي الناس بتسمعه منك.</p>
-    <button class="pick" type="button" id="allow">اسمح بالمايك</button>
-    <div id="recUI" hidden style="display:flex;flex-direction:column;gap:12px">
-      <div class="rec-row">
-        <label for="micSel">المايك</label>
-        <select id="micSel"></select>
-      </div>
-      <p class="note" id="micNote"></p>
-      <div class="rec-row"><label>الطريقة</label>
-        <div class="seg" id="modeSeg">
-          <button type="button" data-v="call" aria-pressed="true">زي المكالمة</button>
-          <button type="button" data-v="raw" aria-pressed="false">زي الفويس نوت</button>
-        </div>
-      </div>
-      <div class="rec-row"><label>التسجيل ده</label>
-        <div class="seg" id="slotSeg">
-          <button type="button" data-v="A" aria-pressed="true">أ · الموبايل جنبي</button>
-          <button type="button" data-v="B" aria-pressed="false">ب · الموبايل بعيد</button>
-          <button type="button" data-v="C" aria-pressed="false">مكان فيه دوشة</button>
-        </div>
-      </div>
-      <p class="note" id="slotHint"></p>
-      <button class="recbtn" type="button" id="recBtn">● سجّل</button>
-      <div class="live" aria-hidden="true"><i id="liveBar"></i></div>
-      <div class="count" id="count" aria-live="polite"></div>
-      <audio id="play" controls hidden></audio>
-    </div>
-    <p class="err" id="recErr" hidden></p>
-  </section>
+  <div class="step" id="s1">
+    <h2>الخطوة ١: الموبايل في إيدك</h2>
+    <p>دوس الزرار، ولو Chrome سألك عن المايك دوس <b>سماح</b>. وبعدين قول بصوتك العادي:</p>
+    <p class="say">«واحد، اتنين، تلاتة. بجرب السماعة، سامعني كويس؟» وكررها لحد ما العداد يخلص.</p>
+    <button class="big" type="button" id="b1">● سجّل</button>
+    <div id="run1" hidden><div class="count" id="c1"></div><div class="live"><i id="l1"></i></div></div>
+    <audio id="a1" controls hidden></audio>
+    <div id="v1"></div>
+  </div>
 
-  <section aria-labelledby="t1">
-    <h2 id="t1">١. مين بيسجل صوتك؟</h2>
-    <ol class="steps">
-      <li>البس السماعتين واتأكد إنها متوصلة.</li>
-      <li>افتح واتساب ← شات <b>مع نفسك</b> (Message yourself).</li>
-      <li><b>تسجيل أ:</b> الموبايل في إيدك. دوس على المايك واسحبه لفوق عشان يتقفل، وقول الجملة اللي تحت ١٠ ثواني.</li>
-      <li><b>تسجيل ب:</b> ابدأ تسجيل وقفله بنفس الطريقة، وبعدين حط الموبايل في أوضة تانية واقفل الباب (أو ابعد ٤ متر)، وقول نفس الجملة بنفس الصوت، وارجع ابعته.</li>
-    </ol>
-    <p class="say">«واحد، اتنين، تلاتة. بجرب مايك السماعة، سامعني كويس؟»</p>
-    <details>
-      <summary>ألاقي الفويس نوت فين وانا برفعه؟</summary>
-      <p class="note">لما تدوس «اختار التسجيل» افتح القايمة ☰ ← مساحة التخزين الداخلية ← Android ← media ← com.whatsapp ← WhatsApp ← Media ← <b>WhatsApp Voice Notes</b>، وآخر فولدر فيه أحدث تسجيلاتك. ولو الرفع مش راضي يشتغل جوه تطبيق Claude، افتح اللينك من Chrome.</p>
-    </details>
-    <div class="slots">
-      <div class="slot">
-        <b>تسجيل أ · الموبايل جنبك</b>
-        <label class="pick">اختار التسجيل<input id="fileA" type="file" accept="audio/*,.opus,.ogg,.m4a,.aac,.mp3,.wav,.amr"></label>
-        <span class="fname" id="nameA">لسه ما اخترتش</span>
-      </div>
-      <div class="slot">
-        <b>تسجيل ب · الموبايل بعيد</b>
-        <label class="pick">اختار التسجيل<input id="fileB" type="file" accept="audio/*,.opus,.ogg,.m4a,.aac,.mp3,.wav,.amr"></label>
-        <span class="fname" id="nameB">لسه ما اخترتش</span>
-      </div>
-    </div>
-    <div class="res" id="results">
-      <div class="card example" id="example">
-        <span class="tag">مثال لشكل النتيجة</span>
-        <div class="verdict v-bad big">تسجيل ب صوتك فيه أضعف بـ ١٨ dB. يعني واتساب بيسجل من <b>مايك الموبايل</b> مش من السماعة.</div>
-        <p class="note">ارفع تسجيلاتك فوق وهتظهر نتيجتك الحقيقية مكان المثال ده.</p>
-      </div>
-    </div>
-  </section>
+  <div class="step" id="s2" hidden>
+    <h2>الخطوة ٢: الموبايل بعيد عنك</h2>
+    <p>دوس الزرار، وبعدين <b>حط الموبايل في أوضة تانية واقفل الباب</b>، وقول نفس الجملة بنفس الصوت لحد ما ترجع. التسجيل ٢٥ ثانية.</p>
+    <button class="big" type="button" id="b2">● سجّل</button>
+    <div id="run2" hidden><div class="count" id="c2"></div><div class="live"><i id="l2"></i></div></div>
+    <audio id="a2" controls hidden></audio>
+  </div>
 
-  <section aria-labelledby="t2">
-    <h2 id="t2">٢. صوتك ولا الدوشة؟</h2>
-    <p>عايز تعرف صوتك واضح قد إيه في مكان معين (الشارع، المكتب، العربية)؟ سجل فويس نوت هناك وارفعه هنا لوحده.</p>
-    <div class="slot">
-      <b>تسجيل في مكان فيه دوشة</b>
-      <label class="pick">اختار التسجيل<input id="fileC" type="file" accept="audio/*,.opus,.ogg,.m4a,.aac,.mp3,.wav,.amr"></label>
-      <span class="fname" id="nameC">لسه ما اخترتش</span>
-    </div>
-    <div class="res" id="resultsC"></div>
-  </section>
-
-  <section aria-labelledby="t3">
-    <h2 id="t3">٣. سجل المكالمات</h2>
-    <p>المكالمات ما ينفعش تتسجل هنا، فاسأل اللي بتكلمه «سامعني كويس؟» وعلّم النتيجة. الإجابات بتتحفظ على موبايلك بس.</p>
-    <table><tbody id="calls"></tbody></table>
-    <div class="verdict" id="callVerdict" hidden></div>
-  </section>
-
-  <p class="note">التحليل بيحصل على موبايلك نفسه، والتسجيلات مش بتترفع لأي مكان.</p>
+  <div id="final"></div>
+  <p class="err" id="err" hidden></p>
+  <p class="muted" id="shot" hidden>اعمل screenshot للشاشة دي وابعتهالي.</p>
 </div>
 
 <script>
 (function(){
   const $ = id => document.getElementById(id);
   const ar = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
-  const store = {
-    get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } },
-    set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
-  };
 
-  // ---------- audio analysis ----------
   function fft(re, im){
     const n = re.length;
     for (let i=1,j=0;i<n;i++){ let bit=n>>1; for(;j&bit;bit>>=1) j^=bit; j^=bit;
       if(i<j){ [re[i],re[j]]=[re[j],re[i]]; [im[i],im[j]]=[im[j],im[i]]; } }
     for (let len=2; len<=n; len<<=1){
-      const ang = -2*Math.PI/len, wr=Math.cos(ang), wi=Math.sin(ang);
+      const ang=-2*Math.PI/len, wr=Math.cos(ang), wi=Math.sin(ang);
       for (let i=0;i<n;i+=len){ let cr=1, ci=0;
-        for (let k=0;k<len/2;k++){
-          const a=i+k, b=a+len/2;
+        for (let k=0;k<len/2;k++){ const a=i+k, b=a+len/2;
           const tr=re[b]*cr-im[b]*ci, ti=re[b]*ci+im[b]*cr;
           re[b]=re[a]-tr; im[b]=im[a]-ti; re[a]+=tr; im[a]+=ti;
           const ncr=cr*wr-ci*wi; ci=cr*wi+ci*wr; cr=ncr; } } }
   }
-  function pct(sorted, p){ return sorted[Math.min(sorted.length-1, Math.max(0, Math.floor(p*(sorted.length-1))))]; }
+  const pct = (s,p) => s[Math.min(s.length-1, Math.max(0, Math.floor(p*(s.length-1))))];
 
-  async function analyze(file){
-    const buf = await file.arrayBuffer();
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    const ctx = new Ctx();
-    let ab;
-    try { ab = await ctx.decodeAudioData(buf.slice(0)); }
-    finally { try { ctx.close(); } catch(e){} }
-    const sr = ab.sampleRate, len = ab.length;
-    const mono = new Float32Array(len);
-    for (let c=0;c<ab.numberOfChannels;c++){ const d=ab.getChannelData(c); for(let i=0;i<len;i++) mono[i]+=d[i]/ab.numberOfChannels; }
-    // skip first/last 0.4 s (button clicks)
-    const skip = Math.min(Math.floor(sr*0.4), Math.floor(len*0.1));
-    const frame = Math.round(sr*0.03);
-    const env = [];
-    for (let s=skip; s+frame<=len-skip; s+=frame){
-      let sum=0; for(let i=s;i<s+frame;i++) sum+=mono[i]*mono[i];
-      env.push({db: 10*Math.log10(sum/frame + 1e-12), at: s});
-    }
+  async function analyze(blob){
+    const ctx = new (window.AudioContext||window.webkitAudioContext)();
+    let ab; try { ab = await ctx.decodeAudioData(await blob.arrayBuffer()); } finally { try{ctx.close();}catch(e){} }
+    const sr=ab.sampleRate, len=ab.length, x=ab.getChannelData(0);
+    const skip=Math.floor(sr*0.4), fr=Math.round(sr*0.03), env=[];
+    for (let s=skip; s+fr<=len-skip; s+=fr){ let q=0; for(let i=s;i<s+fr;i++) q+=x[i]*x[i]; env.push({db:10*Math.log10(q/fr+1e-12), at:s}); }
     if (env.length < 20) throw new Error('short');
     const sorted = env.map(e=>e.db).sort((a,b)=>a-b);
-    const noise = pct(sorted, 0.10), voice = pct(sorted, 0.95);
-    // spectrum over loudest frames
-    const N = 2048, loud = env.filter(e => e.db >= pct(sorted, 0.70)).slice(0, 300);
-    const spec = new Float64Array(N/2);
-    const win = new Float64Array(N); for(let i=0;i<N;i++) win[i]=0.5-0.5*Math.cos(2*Math.PI*i/(N-1));
-    let used = 0;
-    for (const e of loud){
-      if (e.at + N > len) continue;
-      const re = new Float64Array(N), im = new Float64Array(N);
-      for (let i=0;i<N;i++) re[i]=mono[e.at+i]*win[i];
-      fft(re, im);
-      for (let k=0;k<N/2;k++) spec[k]+=re[k]*re[k]+im[k]*im[k];
-      used++;
+    const noise=pct(sorted,.10), voice=pct(sorted,.95);
+    const N=2048, spec=new Float64Array(N/2); let used=0;
+    for (const e of env.filter(e=>e.db>=pct(sorted,.7)).slice(0,300)){
+      if (e.at+N>len) continue;
+      const re=new Float64Array(N), im=new Float64Array(N);
+      for (let i=0;i<N;i++) re[i]=x[e.at+i]*(0.5-0.5*Math.cos(2*Math.PI*i/(N-1)));
+      fft(re,im); for (let k=0;k<N/2;k++) spec[k]+=re[k]*re[k]+im[k]*im[k]; used++;
     }
-    let cutoff = null;
-    if (used > 5){
-      const hz = sr/N, dbs = Array.from(spec, v => 10*Math.log10(v/used + 1e-20));
-      const sm = dbs.map((_,k)=>{ let s=0,c=0; for(let j=k-3;j<=k+3;j++) if(j>=0&&j<dbs.length){s+=dbs[j];c++;} return s/c; });
-      let ref=0, rc=0; for(let k=Math.round(300/hz);k<=Math.round(3000/hz);k++){ ref+=sm[k]; rc++; } ref/=rc;
-      cutoff = 0;
-      for (let k=sm.length-1;k>0;k--){ if (sm[k] > ref-45){ cutoff = k*hz; break; } }
-    }
-    return { name:file.name, dur: len/sr, noise, voice, snr: voice-noise, cutoff, env: env.map(e=>e.db), floor: pct(sorted,0.02) };
+    let cutoff=null;
+    if (used>5){ const hz=sr/N, d=Array.from(spec,v=>10*Math.log10(v/used+1e-20));
+      let ref=0,c=0; for(let k=Math.round(300/hz);k<=Math.round(3000/hz);k++){ref+=d[k];c++;} ref/=c;
+      cutoff=0; for(let k=d.length-4;k>3;k--){ const m=(d[k-3]+d[k-2]+d[k-1]+d[k]+d[k+1]+d[k+2]+d[k+3])/7; if(m>ref-45){cutoff=k*hz;break;} } }
+    return {noise, voice, snr:Math.min(voice-noise,60), cutoff};
   }
 
-  // ---------- rendering ----------
-  const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-  function drawEnv(cv, r){
-    const dpr = window.devicePixelRatio||1, w = cv.clientWidth||300, h = 64;
-    cv.width = w*dpr; cv.height = h*dpr;
-    const g = cv.getContext('2d'); g.scale(dpr,dpr); g.clearRect(0,0,w,h);
-    const lo = r.floor, hi = Math.max(r.voice+3, lo+20), n = r.env.length;
-    const noiseY = h - (r.noise-lo)/(hi-lo)*h;
-    g.fillStyle = css('--wave');
-    for (let x=0;x<w;x++){
-      const i = Math.floor(x/w*n), v = r.env[i];
-      const bh = Math.max(1, (v-lo)/(hi-lo)*h);
-      g.globalAlpha = v > r.noise+6 ? 1 : .35;
-      g.fillRect(w-1-x, h-bh, 1, bh); // RTL: time runs right to left
-    }
-    g.globalAlpha = 1; g.strokeStyle = css('--bad'); g.setLineDash([4,3]);
-    g.beginPath(); g.moveTo(0,noiseY); g.lineTo(w,noiseY); g.stroke();
-  }
-  function snrVerdict(s){
-    if (s >= 25) return ['v-good','صوتك واضح والدوشة بعيدة عنه.'];
-    if (s >= 15) return ['v-warn','مقبول. الدوشة مسموعة بس صوتك أعلى منها.'];
-    return ['v-bad','الدوشة قريبة من صوتك. ده اللي الناس بتشتكي منه.'];
-  }
-  function micGuess(c){
-    if (c == null) return '';
-    if (c < 4700) return 'الصوت مقصوص عند ' + ar((c/1000).toFixed(1)) + ' كيلوهرتز، وده شكل صوت مايك بلوتوث. يعني التسجيل ده من السماعة.';
-    if (c > 10500) return 'الصوت فيه ترددات لحد ' + ar(Math.round(c/1000)) + ' كيلوهرتز، وده أوسع من أي مايك بلوتوث. يعني التسجيل ده غالباً من مايك الموبايل.';
-    return 'نوع المايك مش باين من التسجيل ده لوحده، لأن واتساب بيضغط الصوت. المقارنة بين أ و ب هي اللي بتحسم.';
-  }
-  function card(title, r){
-    const el = document.createElement('div'); el.className='card';
-    const t = document.createElement('b'); t.textContent = title + ' · ' + ar(r.dur.toFixed(1)) + ' ثانية'; el.append(t);
-    const cv = document.createElement('canvas'); cv.setAttribute('aria-label','شكل الصوت على طول التسجيل'); el.append(cv);
-    const lg = document.createElement('p'); lg.className='note'; lg.textContent='العواميد الغامقة = كلامك، والخط الأحمر المتقطع = مستوى الدوشة.'; el.append(lg);
-    const m = document.createElement('div'); m.className='meters';
-    const row = (label, val, max, color, txt) => {
-      const a=document.createElement('span'); a.textContent=label;
-      const b=document.createElement('div'); b.className='bar'; const i=document.createElement('i');
-      i.style.width = Math.max(2, Math.min(100, val/max*100))+'%'; i.style.background = color; b.append(i);
-      const c=document.createElement('span'); c.className='num'; c.textContent=txt;
-      m.append(a,b,c);
-    };
-    const [cls,msg] = snrVerdict(r.snr);
-    const col = cls==='v-good'?'var(--good)':cls==='v-warn'?'var(--warn)':'var(--bad)';
-    row('صوتك فوق الدوشة', r.snr, 40, col, Math.min(r.snr,60).toFixed(0)+' dB');
-    row('علو صوتك', r.voice+60, 60, 'var(--accent)', r.voice.toFixed(0)+' dBFS');
-    el.append(m);
-    const v = document.createElement('div'); v.className='verdict '+cls; v.textContent = msg; el.append(v);
-    const g = micGuess(r.cutoff); if (g){ const p=document.createElement('p'); p.className='note'; p.textContent=g; el.append(p); }
-    requestAnimationFrame(()=>drawEnv(cv, r));
-    return el;
-  }
+  function err(t){ $('err').textContent=t; $('err').hidden=false; }
 
-  const res = {A:null, B:null};
-  function renderAB(){
-    const box = $('results'); box.replaceChildren();
-    if (!res.A && !res.B){ box.append(exampleCard); return; }
-    if (res.A && res.B){
-      const dV = res.A.voice - res.B.voice, dS = res.A.snr - res.B.snr;
-      const v = document.createElement('div'); v.className='verdict big';
-      if (dV >= 8 || dS >= 10){
-        v.classList.add('v-bad');
-        v.textContent = 'لما بعدت الموبايل صوتك ضعف بـ ' + ar(Math.round(Math.max(dV,dS))) + ' dB. يعني واتساب بيسجل من مايك الموبايل مش من السماعة. المايك ده بيلقط الدوشة اللي حواليك أكتر من بقك.';
-      } else if (dV <= 4 && dS <= 5){
-        v.classList.add('v-good');
-        v.textContent = 'صوتك فضل زي ما هو حتى والموبايل بعيد. يعني التسجيل طالع من مايك السماعة. لو الدوشة لسه عالية يبقى ده مستوى مايك السماعة نفسه.';
-      } else {
-        v.classList.add('v-warn');
-        v.textContent = 'الفرق ' + ar(Math.round(Math.max(dV,dS))) + ' dB، ومش كفاية عشان نحكم. عيد تسجيل ب والموبايل أبعد (في أوضة تانية والباب مقفول).';
-      }
-      box.append(v);
-    }
-    if (res.A) box.append(card('تسجيل أ', res.A));
-    if (res.B) box.append(card('تسجيل ب', res.B));
-    if (!(res.A && res.B)){ const p=document.createElement('p'); p.className='note'; p.textContent='ارفع التسجيل التاني عشان تظهر المقارنة.'; box.append(p); }
-  }
-  const exampleCard = $('example');
-
-  function hook(inputId, nameId, onDone, boxId){
-    $(inputId).addEventListener('change', async e => {
-      const f = e.target.files && e.target.files[0]; if (!f) return;
-      $(nameId).textContent = f.name + ' · بحلل…';
-      try {
-        const r = await analyze(f);
-        $(nameId).textContent = f.name;
-        onDone(r);
-      } catch(err){
-        $(nameId).replaceChildren();
-        const s = document.createElement('span'); s.className='err';
-        s.textContent = err && err.message==='short' ? 'التسجيل قصير. سجل ١٠ ثواني على الأقل.' : 'مش قادر أقرا الفايل ده. جرب فويس نوت واتساب أو تسجيل من مسجل الصوت.';
-        $(nameId).append(s);
-      }
-    });
-  }
-  const done = {
-    A: r => { res.A=r; renderAB(); },
-    B: r => { res.B=r; renderAB(); },
-    C: r => { $('resultsC').replaceChildren(card('التسجيل', r)); }
-  };
-  hook('fileA','nameA', done.A);
-  hook('fileB','nameB', done.B);
-  hook('fileC','nameC', done.C);
-
-  // ---------- live recording ----------
-  let mode = 'call', slot = 'A', recording = false;
-  const hints = {
-    A: 'امسك الموبايل في إيدك واتكلم عادي ١٠ ثواني.',
-    B: 'دوس سجّل، وحط الموبايل في أوضة تانية واقفل الباب، وفضل اتكلم بنفس الصوت. التسجيل ٢٥ ثانية.',
-    C: 'روح المكان اللي فيه دوشة واتكلم عادي ١٠ ثواني.'
-  };
-  const nameIds = {A:'nameA', B:'nameB', C:'nameC'};
-  function seg(id, set){
-    $(id).addEventListener('click', e => {
-      const b = e.target.closest('button'); if (!b || recording) return;
-      $(id).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x===b ? 'true':'false'));
-      set(b.dataset.v);
-    });
-  }
-  seg('modeSeg', v => { mode = v; });
-  seg('slotSeg', v => { slot = v; $('slotHint').textContent = hints[v]; });
-  $('slotHint').textContent = hints.A;
-
-  function showErr(t){ $('recErr').textContent = t; $('recErr').hidden = false; }
-
-  async function listMics(){
-    const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput');
-    const sel = $('micSel'), prev = sel.value; sel.replaceChildren();
-    devs.forEach((d,i) => {
-      const o = document.createElement('option'); o.value = d.deviceId;
-      let l = d.label || ('مايك ' + ar(i+1));
-      if (/bluetooth|headset|sco|buds|oraimo/i.test(l)) l += '  ← السماعة';
-      o.textContent = l; sel.append(o);
-    });
-    if (prev && devs.some(d => d.deviceId === prev)) sel.value = prev;
-    const bt = devs.some(d => /bluetooth|headset|sco|buds|oraimo/i.test(d.label));
-    $('micNote').textContent = devs.length <= 1
-      ? 'الموبايل مش بيوري غير مايك واحد. سيبه على الاختيار ده، واعمل تسجيل أ وتسجيل ب، والمقارنة هتقولك الصوت طالع من أنهي مايك.'
-      : bt ? 'اختار المايك المكتوب جنبه «السماعة» وسجل، وبعدين اختار مايك الموبايل وسجل، وقارن بودنك.'
-           : 'جرب كل مايك في القايمة وسجل بيه، واسمع الفرق.';
-  }
-
-  $('allow').addEventListener('click', async () => {
-    $('recErr').hidden = true;
-    if (!navigator.mediaDevices || !window.MediaRecorder){ showErr('المتصفح ده مش بيسمح بالتسجيل. افتح اللينك من Chrome.'); return; }
-    try {
-      const s = await navigator.mediaDevices.getUserMedia({audio:true});
-      s.getTracks().forEach(t => t.stop());
-      await listMics();
-      $('allow').hidden = true; $('recUI').hidden = false;
-    } catch(e){ showErr('المايك مقفول. اسمح لـ Chrome بالمايك من علامة القفل جنب العنوان، وبعدين دوس تاني.'); }
-  });
-  try { navigator.mediaDevices && navigator.mediaDevices.addEventListener('devicechange', () => { if (!$('recUI').hidden) listMics(); }); } catch(e){}
-
-  $('recBtn').addEventListener('click', async () => {
-    if (recording) return;
-    $('recErr').hidden = true;
-    const proc = mode === 'call';
+  async function record(n, secs){
+    $('err').hidden = true;
+    if (!navigator.mediaDevices || !window.MediaRecorder){ err('افتح اللينك من Chrome.'); return null; }
     let stream;
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({audio:{
-        deviceId: $('micSel').value ? {exact: $('micSel').value} : undefined,
-        echoCancellation: proc, noiseSuppression: proc, autoGainControl: proc
-      }});
-    } catch(e){ showErr('مش قادر أفتح المايك ده. اختار مايك تاني من القايمة.'); return; }
-    recording = true; $('recBtn').disabled = true; $('play').hidden = true;
-    const secs = slot === 'B' ? 25 : 10;
+    try { stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}); }
+    catch(e){ err('المايك مقفول. دوس على علامة القفل جنب العنوان فوق، وخلّي الميكروفون «سماح»، وجرب تاني.'); return null; }
+    $('b'+n).disabled = true; $('run'+n).hidden = false; $('a'+n).hidden = true;
     const ac = new (window.AudioContext||window.webkitAudioContext)();
-    const an = ac.createAnalyser(); an.fftSize = 1024; ac.createMediaStreamSource(stream).connect(an);
-    const td = new Float32Array(an.fftSize);
-    let raf;
-    const meter = () => { an.getFloatTimeDomainData(td); let s=0; for (const v of td) s+=v*v;
-      const db = 10*Math.log10(s/td.length+1e-12); $('liveBar').style.width = Math.max(0,Math.min(100,(db+60)/60*100))+'%'; raf = requestAnimationFrame(meter); };
+    const an = ac.createAnalyser(); an.fftSize=1024; ac.createMediaStreamSource(stream).connect(an);
+    const td = new Float32Array(an.fftSize); let raf;
+    const meter = () => { an.getFloatTimeDomainData(td); let s=0; for(const v of td) s+=v*v;
+      $('l'+n).style.width = Math.max(0,Math.min(100,(10*Math.log10(s/td.length+1e-12)+60)/60*100))+'%'; raf=requestAnimationFrame(meter); };
     meter();
-    const chunks = []; const mr = new MediaRecorder(stream);
+    const chunks=[], mr=new MediaRecorder(stream);
     mr.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
     const stopped = new Promise(r => mr.onstop = r);
     mr.start();
-    for (let t = secs; t > 0; t--){ $('count').textContent = ar(t); await new Promise(r => setTimeout(r, 1000)); }
-    mr.stop(); await stopped;
-    cancelAnimationFrame(raf); $('liveBar').style.width = '0';
-    stream.getTracks().forEach(t => t.stop()); try { ac.close(); } catch(e){}
-    $('count').textContent = 'بحلل…';
+    for (let t=secs; t>0; t--){ $('c'+n).textContent = ar(t); await new Promise(r=>setTimeout(r,1000)); }
+    mr.stop(); await stopped; cancelAnimationFrame(raf);
+    stream.getTracks().forEach(t=>t.stop()); try{ac.close();}catch(e){}
+    $('run'+n).hidden = true; $('b'+n).disabled = false; $('b'+n).textContent = '↻ سجّل تاني';
     const blob = new Blob(chunks, {type: mr.mimeType || 'audio/webm'});
-    $('play').src = URL.createObjectURL(blob); $('play').hidden = false;
-    const label = $('micSel').selectedOptions[0] ? $('micSel').selectedOptions[0].textContent : '';
-    try {
-      const r = await analyze(new File([blob], 'rec', {type: blob.type}));
-      done[slot](r);
-      $(nameIds[slot]).textContent = 'اتسجل من هنا · ' + label + ' · ' + (proc ? 'زي المكالمة' : 'زي الفويس نوت');
-      $('count').textContent = 'خلص. النتيجة تحت ↓';
-    } catch(e){ $('count').textContent = ''; showErr('التسجيل طلع فاضي أو قصير. جرب تاني.'); }
-    recording = false; $('recBtn').disabled = false;
+    $('a'+n).src = URL.createObjectURL(blob); $('a'+n).hidden = false;
+    try { return await analyze(blob); } catch(e){ err('التسجيل طلع فاضي. جرب تاني واتكلم طول العداد.'); return null; }
+  }
+
+  function box(cls, main, sub, nums){
+    const d=document.createElement('div'); d.className='verdict '+cls; d.textContent=main;
+    if (sub){ const s=document.createElement('small'); s.textContent=sub; d.append(s); }
+    if (nums){ const s=document.createElement('small'); s.className='num'; s.textContent=nums; d.append(s); }
+    return d;
+  }
+  const numsOf = r => 'voice ' + r.voice.toFixed(0) + ' dBFS · noise ' + r.noise.toFixed(0) + ' · gap ' + r.snr.toFixed(0) + ' dB' + (r.cutoff ? ' · band ' + (r.cutoff/1000).toFixed(1) + ' kHz' : '');
+
+  let r1 = null;
+  $('b1').addEventListener('click', async () => {
+    const r = await record(1, 10); if (!r) return;
+    r1 = r;
+    let v;
+    if (r.snr >= 25) v = box('good','صوتك واضح والدوشة بعيدة عنه.','اسمع التسجيل فوق. ده تقريباً اللي الناس بتسمعه منك.', numsOf(r));
+    else if (r.snr >= 15) v = box('warn','صوتك مسموع، بس الدوشة اللي حواليك باينة.','اسمع التسجيل فوق. ده تقريباً اللي الناس بتسمعه منك.', numsOf(r));
+    else v = box('bad','الدوشة قريبة من صوتك، وده اللي الناس بتشتكي منه.','اسمع التسجيل فوق. ده تقريباً اللي الناس بتسمعه منك.', numsOf(r));
+    $('v1').replaceChildren(v);
+    $('s2').hidden = false; $('final').replaceChildren();
+    const p=document.createElement('p'); p.className='muted'; p.textContent='كمّل الخطوة ٢ تحت عشان نعرف الصوت طالع من أنهي مايك.'; $('v1').append(p);
   });
 
-  // ---------- call log ----------
-  const calls = [
-    'السماعتين في ودنك، والموبايل في إيدك، جوه البيت',
-    'نفس الوضع، بس الموبايل في جيبك',
-    'السماعة اليمين بس',
-    'السماعة الشمال بس',
-    'في الشارع أو مكان فيه هوا'
-  ];
-  let marks = store.get('mic-calls') || {};
-  function renderCalls(){
-    const tb = $('calls'); tb.replaceChildren();
-    calls.forEach((c,i) => {
-      const tr = document.createElement('tr');
-      const td1 = document.createElement('td'); td1.textContent = c;
-      const td2 = document.createElement('td'); const t = document.createElement('div'); t.className='tog';
-      [['ok','كويس'],['no','وحش']].forEach(([k,l]) => {
-        const b = document.createElement('button'); b.type='button'; b.className=k; b.textContent=l;
-        b.setAttribute('aria-pressed', marks[i]===k ? 'true':'false');
-        b.addEventListener('click', () => { marks[i] = marks[i]===k ? undefined : k; store.set('mic-calls', marks); renderCalls(); });
-        t.append(b);
-      });
-      td2.append(t); tr.append(td1, td2); tb.append(tr);
-    });
-    const v = $('callVerdict'), m = marks;
-    let txt = '', cls = '';
-    if (m[0]==='ok' && m[1]==='no'){ txt='المشكلة في البعد: خلي الموبايل في إيدك أو على الترابيزة وقت المكالمة.'; cls='v-warn'; }
-    else if (m[2] && m[3] && m[2]!==m[3]){ txt='سماعة '+(m[2]==='no'?'اليمين':'الشمال')+' مايكها ضعيف. ده عطل يدخل في الضمان.'; cls='v-bad'; }
-    else if (m[0]==='no'){ txt='حتى في أحسن وضع الصوت وحش. يبقى ده مستوى مايك السماعة: الضمان أو سماعة مايكها معمول للمكالمات.'; cls='v-bad'; }
-    else if (m[0]==='ok' && m[4]==='no'){ txt='السماعة كويسة جوه، والهوا هو اللي بيبوظ الصوت بره. وطّي راسك أو غطي السماعة بإيدك من ناحية الهوا.'; cls='v-warn'; }
-    v.hidden = !txt; v.className = 'verdict ' + cls; v.textContent = txt;
-  }
-  renderCalls();
+  $('b2').addEventListener('click', async () => {
+    const r = await record(2, 25); if (!r || !r1) return;
+    const drop = Math.max(r1.voice - r.voice, r1.snr - r.snr);
+    let v;
+    if (drop >= 8) v = box('bad','صوتك بيتسجل من مايك الموبايل، مش من السماعة.','لما بعدت الموبايل صوتك ضعف جامد. يعني السماعة مش شغالة كمايك هنا، والموبايل هو اللي بيلقط الدوشة.', numsOf(r) + ' · drop ' + drop.toFixed(0) + ' dB');
+    else if (drop <= 4) v = box('good','صوتك بيتسجل من مايك السماعة.','صوتك فضل زي ما هو والموبايل بعيد. لو الدوشة لسه عالية في الخطوة ١، يبقى ده مستوى مايك السماعة نفسه.', numsOf(r) + ' · drop ' + drop.toFixed(0) + ' dB');
+    else v = box('warn','النتيجة مش واضحة.','ابعد الموبايل أكتر (أوضة تانية والباب مقفول) وسجّل الخطوة ٢ تاني.', numsOf(r) + ' · drop ' + drop.toFixed(0) + ' dB');
+    $('final').replaceChildren(v);
+    $('shot').hidden = false;
+  });
 })();
 </script>
 </body>
